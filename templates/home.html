@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InstaDown — Instagram Downloader</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f0f4ff;
+            --card: #ffffff;
+            --card2: #f7f9ff;
+            --border: rgba(99,91,255,0.12);
+            --accent1: #635bff;
+            --accent2: #ff5c87;
+            --accent3: #00d4aa;
+            --accent4: #ffb800;
+            --text: #0d0d1a;
+            --muted: #8888aa;
+            --grad: linear-gradient(135deg, #635bff, #ff5c87);
+            --grad2: linear-gradient(135deg, #00d4aa, #635bff);
+            --grad3: linear-gradient(135deg, #ffb800, #ff5c87);
+            --shadow: 0 20px 60px rgba(99,91,255,0.15);
+            --shadow2: 0 8px 30px rgba(99,91,255,0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .bg-shapes {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .shape {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            animation: float 8s ease-in-out infinite;
+        }
+
+        .shape1 { width: 600px; height: 600px; background: rgba(99,91,255,0.12); top: -200px; left: -100px; animation-delay: 0s; }
+        .shape2 { width: 400px; height: 400px; background: rgba(255,92,135,0.1); top: 30%; right: -100px; animation-delay: -3s; }
+        .shape3 { width: 300px; height: 300px; background: rgba(0,212,170,0.1); bottom: 10%; left: 20%; animation-delay: -5s; }
+        .shape4 { width: 250px; height: 250px; background: rgba(255,184,0,0.08); bottom: 30%; right: 20%; animation-delay: -2s; }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-30px) scale(1.05); }
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(99,91,255,0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(99,91,255,0.04) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        nav {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 48px;
+            background: rgba(240,244,255,0.85);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .logo {
+            font-family: 'Syne', sans-serif;
+            font-size: 22px;
+            font-weight: 800;
+            background: var(--grad);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+            text-decoration: none;
+        }
+
+        .nav-links { display: flex; gap: 28px; align-items: center; }
+        .nav-links a { color: var(--muted); text-decoration: none; font-size: 13px; font-weight: 500; transition: color 0.2s; }
+        .nav-links a:hover { color: var(--accent1); }
+
+        .hero {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            padding: 80px 24px 50px;
+        }
+
+        .floating-cards { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+
+        .float-card {
+            position: absolute;
+            background: white;
+            border-radius: 16px;
+            padding: 12px 16px;
+            box-shadow: 0 10px 40px rgba(99,91,255,0.15);
+            font-size: 12px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .float-card .dot { width: 8px; height: 8px; border-radius: 50%; }
+        .fc1 { top: 15%; left: 5%; animation: floatCard 6s ease-in-out infinite; }
+        .fc2 { top: 20%; right: 5%; animation: floatCard 6s ease-in-out infinite; animation-delay: -2s; }
+        .fc3 { bottom: 20%; left: 3%; animation: floatCard 6s ease-in-out infinite; animation-delay: -4s; }
+
+        @keyframes floatCard {
+            0%, 100% { transform: translateY(0) rotate(-2deg); }
+            50% { transform: translateY(-12px) rotate(2deg); }
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 50px;
+            padding: 8px 20px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--accent1);
+            margin-bottom: 32px;
+            box-shadow: var(--shadow2);
+            letter-spacing: 0.3px;
+            animation: fadeDown 0.6s ease;
+        }
+
+        @keyframes fadeDown {
+            from { opacity: 0; transform: translateY(-16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .hero h1 {
+            font-family: 'Syne', sans-serif;
+            font-size: clamp(40px, 6vw, 72px);
+            font-weight: 800;
+            line-height: 1.0;
+            letter-spacing: -1px;
+            margin-bottom: 20px;
+            animation: fadeUp 0.7s ease 0.1s both;
+        }
+
+        .hero h1 .line1 { display: block; color: var(--text); }
+        .hero h1 .line2 { display: block; background: var(--grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .hero h1 .line3 { display: block; background: var(--grad2); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .hero p {
+            color: var(--muted);
+            font-size: 17px;
+            font-weight: 300;
+            max-width: 440px;
+            margin: 0 auto 40px;
+            line-height: 1.7;
+            animation: fadeUp 0.7s ease 0.2s both;
+        }
+
+        .tabs {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 1;
+            animation: fadeUp 0.7s ease 0.3s both;
+        }
+
+        .tab {
+            padding: 10px 22px;
+            border-radius: 50px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            border: 2px solid var(--border);
+            background: white;
+            color: var(--muted);
+            transition: all 0.25s;
+            box-shadow: var(--shadow2);
+        }
+
+        .tab:hover { color: var(--accent1); border-color: var(--accent1); transform: translateY(-2px); }
+        .tab.active { background: var(--grad); border-color: transparent; color: white; box-shadow: 0 8px 24px rgba(99,91,255,0.35); transform: translateY(-2px); }
+
+        .input-section {
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 0 24px;
+            position: relative;
+            z-index: 1;
+            animation: fadeUp 0.7s ease 0.35s both;
+        }
+
+        .input-card {
+            background: white;
+            border: 2px solid var(--border);
+            border-radius: 22px;
+            padding: 8px;
+            display: flex;
+            gap: 10px;
+            transition: all 0.3s;
+            box-shadow: var(--shadow);
+        }
+
+        .input-card:focus-within {
+            border-color: var(--accent1);
+            box-shadow: 0 0 0 6px rgba(99,91,255,0.1), var(--shadow);
+            transform: translateY(-2px);
+        }
+
+        .input-card input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: var(--text);
+            font-size: 14px;
+            font-family: 'DM Sans', sans-serif;
+            padding: 13px 16px;
+        }
+
+        .input-card input::placeholder { color: #bbbbd0; }
+
+        .btn-main {
+            background: var(--grad);
+            color: white;
+            border: none;
+            padding: 13px 30px;
+            border-radius: 16px;
+            font-size: 14px;
+            font-weight: 700;
+            font-family: 'DM Sans', sans-serif;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 16px rgba(99,91,255,0.35);
+            letter-spacing: 0.2px;
+        }
+
+        .btn-main:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,91,255,0.4); }
+        .btn-main:active { transform: translateY(0); }
+
+        .ad-wrap { max-width: 680px; margin: 20px auto; padding: 0 24px; position: relative; z-index: 1; }
+
+        .ad-box {
+            background: white;
+            border: 2px dashed rgba(99,91,255,0.15);
+            border-radius: 14px;
+            padding: 16px;
+            text-align: center;
+            color: #ccccdd;
+            font-size: 11px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .loading { display: none; text-align: center; padding: 40px 24px; position: relative; z-index: 1; }
+
+        .loader-wrap { margin: 0 auto 16px; width: 52px; height: 52px; position: relative; }
+
+        .loader-wrap::before, .loader-wrap::after {
+            content: '';
+            position: absolute;
+            border-radius: 50%;
+        }
+
+        .loader-wrap::before { inset: 0; background: var(--grad); opacity: 0.1; }
+        .loader-wrap::after { inset: 4px; border: 3px solid transparent; border-top-color: var(--accent1); border-right-color: var(--accent2); animation: spin 0.8s linear infinite; }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loading p { color: var(--muted); font-size: 14px; }
+
+        .error-msg {
+            display: none;
+            max-width: 680px;
+            margin: 16px auto;
+            padding: 14px 20px;
+            background: rgba(255,92,135,0.08);
+            border: 2px solid rgba(255,92,135,0.2);
+            border-radius: 14px;
+            color: var(--accent2);
+            font-size: 13px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .result {
+            display: none;
+            max-width: 680px;
+            margin: 20px auto;
+            padding: 0 24px;
+            position: relative;
+            z-index: 1;
+            animation: popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.95) translateY(10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .result-card { background: white; border: 2px solid var(--border); border-radius: 24px; overflow: hidden; box-shadow: var(--shadow); }
+        .result-thumb { width: 100%; max-height: 300px; object-fit: cover; display: block; }
+        .result-body { padding: 22px 24px 26px; }
+        .result-meta { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+
+        .type-badge {
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            padding: 5px 12px;
+            border-radius: 8px;
+            background: rgba(99,91,255,0.1);
+            color: var(--accent1);
+            border: 1px solid rgba(99,91,255,0.2);
+        }
+
+        .result-title { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 700; color: var(--text); margin-bottom: 20px; line-height: 1.4; }
+        .download-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+
+        .btn-dl-main {
+            flex: 1;
+            min-width: 200px;
+            padding: 15px 24px;
+            background: var(--grad);
+            color: white;
+            border: none;
+            border-radius: 16px;
+            font-size: 14px;
+            font-weight: 700;
+            font-family: 'DM Sans', sans-serif;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 6px 20px rgba(99,91,255,0.3);
+        }
+
+        .btn-dl-main:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(99,91,255,0.4); }
+
+        .preview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin-top: 16px; }
+
+        .preview-item {
+            background: var(--card2);
+            border: 2px solid var(--border);
+            border-radius: 14px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.25s;
+        }
+
+        .preview-item:hover { border-color: var(--accent1); transform: translateY(-4px); box-shadow: var(--shadow2); }
+        .preview-item img { width: 100%; height: 110px; object-fit: cover; display: block; }
+        .preview-no-thumb { width: 100%; height: 110px; display: flex; align-items: center; justify-content: center; font-size: 28px; background: var(--card2); }
+        .preview-label { padding: 8px 10px; font-size: 11px; color: var(--muted); font-weight: 600; }
+
+        .stats { max-width: 680px; margin: 40px auto 0; padding: 0 24px; position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+
+        .stat-card {
+            background: white;
+            border: 2px solid var(--border);
+            border-radius: 20px;
+            padding: 22px 18px;
+            text-align: center;
+            box-shadow: var(--shadow2);
+            transition: transform 0.2s;
+        }
+
+        .stat-card:hover { transform: translateY(-4px); }
+        .stat-card:nth-child(1) { border-top: 4px solid var(--accent1); }
+        .stat-card:nth-child(2) { border-top: 4px solid var(--accent2); }
+        .stat-card:nth-child(3) { border-top: 4px solid var(--accent3); }
+
+        .stat-num { font-family: 'Syne', sans-serif; font-size: 30px; font-weight: 800; background: var(--grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 4px; }
+        .stat-label { font-size: 12px; color: var(--muted); font-weight: 500; }
+
+        .how { max-width: 680px; margin: 50px auto 0; padding: 0 24px; position: relative; z-index: 1; }
+
+        .section-title { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 24px; text-align: center; color: var(--text); }
+
+        .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+
+        .step {
+            background: white;
+            border: 2px solid var(--border);
+            border-radius: 20px;
+            padding: 24px 18px;
+            text-align: center;
+            box-shadow: var(--shadow2);
+            transition: all 0.25s;
+        }
+
+        .step:hover { transform: translateY(-4px); border-color: var(--accent1); }
+
+        .step-num {
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            background: var(--grad);
+            color: white;
+            font-family: 'Syne', sans-serif;
+            font-weight: 800;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 14px;
+            box-shadow: 0 4px 14px rgba(99,91,255,0.3);
+        }
+
+        .step h3 { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+        .step p { color: var(--muted); font-size: 12px; line-height: 1.6; }
+
+        .supported { max-width: 680px; margin: 40px auto; padding: 0 24px; text-align: center; position: relative; z-index: 1; }
+        .badges { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 20px; }
+
+        .badge {
+            background: white;
+            border: 2px solid var(--border);
+            padding: 9px 18px;
+            border-radius: 50px;
+            font-size: 12px;
+            color: var(--muted);
+            font-weight: 600;
+            box-shadow: var(--shadow2);
+            transition: all 0.2s;
+        }
+
+        .badge:hover { border-color: var(--accent1); color: var(--accent1); transform: translateY(-2px); }
+
+        footer {
+            text-align: center;
+            padding: 36px 24px;
+            border-top: 2px solid var(--border);
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 60px;
+            position: relative;
+            z-index: 1;
+            background: white;
+        }
+
+        footer a { color: var(--muted); text-decoration: none; margin: 0 12px; transition: color 0.2s; font-weight: 500; }
+        footer a:hover { color: var(--accent1); }
+        footer .footer-links { margin-bottom: 12px; }
+
+        @media (max-width: 600px) {
+            nav { padding: 14px 20px; }
+            .nav-links { display: none; }
+            .hero { padding: 60px 20px 36px; }
+            .steps, .stats { grid-template-columns: 1fr; }
+            .fc1, .fc2, .fc3 { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-shapes">
+        <div class="shape shape1"></div>
+        <div class="shape shape2"></div>
+        <div class="shape shape3"></div>
+        <div class="shape shape4"></div>
+    </div>
+
+    <nav>
+        <a href="/" class="logo">InstaDown</a>
+        <div class="nav-links">
+            <a href="/about/">About</a>
+            <a href="/privacy/">Privacy Policy</a>
+            <a href="/dmca/">DMCA</a>
+        </div>
+    </nav>
+
+    <div class="hero">
+        <div class="floating-cards">
+            <div class="float-card fc1"><div class="dot" style="background:#635bff"></div>Reel Downloaded ✓</div>
+            <div class="float-card fc2"><div class="dot" style="background:#00d4aa"></div>HD Quality 🎬</div>
+            <div class="float-card fc3"><div class="dot" style="background:#ff5c87"></div>Free Forever ❤️</div>
+        </div>
+
+        <div class="hero-badge">✦ No Login · No Watermark · 100% Free</div>
+        <h1>
+            <span class="line1">Save Any</span>
+            <span class="line2">Instagram</span>
+            <span class="line3">Content</span>
+        </h1>
+        <p>Reels, posts, carousels, and stories — downloaded in seconds with full HD quality.</p>
+    </div>
+
+    <div class="tabs">
+        <div class="tab active" onclick="switchTab('downloader', this)">📥 Downloader</div>
+        <div class="tab" onclick="switchTab('profile', this)">👤 Profile Picture</div>
+    </div>
+
+    <div class="ad-wrap">
+        <div class="ad-box">Advertisement — Google AdSense</div>
+    </div>
+
+    <div id="tab-downloader">
+        <div class="input-section">
+            <div class="input-card">
+                <input type="text" id="urlInput" placeholder="Paste Instagram link here... https://www.instagram.com/reel/..." />
+                <button class="btn-main" onclick="startPreview()">Download ↗</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-profile" style="display:none;">
+        <div class="input-section">
+            <div class="input-card">
+                <input type="text" id="profileInput" placeholder="Enter username... e.g. cristiano" />
+                <button class="btn-main" onclick="startProfileDownload()">Get Photo ↗</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="error-msg" id="errorMsg"></div>
+
+    <div class="loading" id="loading">
+        <div class="loader-wrap"></div>
+        <p id="loadingText">Fetching preview...</p>
+    </div>
+
+    <div class="result" id="result">
+        <div class="result-card">
+            <img class="result-thumb" id="resultThumb" src="" alt="" onerror="this.style.display='none'" />
+            <div class="result-body">
+                <div class="result-meta">
+                    <span class="type-badge" id="mediaTypeBadge"></span>
+                </div>
+                <div class="result-title" id="resultTitle"></div>
+                <div class="download-btns" id="downloadBtns"></div>
+                <div class="preview-grid" id="previewGrid"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="ad-wrap">
+        <div class="ad-box">Advertisement — Google AdSense</div>
+    </div>
+
+    <div class="stats">
+        <div class="stat-card">
+            <div class="stat-num">10M+</div>
+            <div class="stat-label">Downloads</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-num">100%</div>
+            <div class="stat-label">Free Forever</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-num">HD</div>
+            <div class="stat-label">Quality Output</div>
+        </div>
+    </div>
+
+    <div class="how" style="margin-top:50px;">
+        <div class="section-title">How It Works</div>
+        <div class="steps">
+            <div class="step">
+                <div class="step-num">1</div>
+                <h3>Copy Link</h3>
+                <p>Copy any Instagram post, reel, or story link from the app</p>
+            </div>
+            <div class="step">
+                <div class="step-num">2</div>
+                <h3>Paste & Click</h3>
+                <p>Paste the link above and hit the Download button</p>
+            </div>
+            <div class="step">
+                <div class="step-num">3</div>
+                <h3>Save File</h3>
+                <p>Your file downloads instantly in full HD quality</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="supported">
+        <div class="section-title">What You Can Download</div>
+        <div class="badges">
+            <div class="badge">🎬 Reels</div>
+            <div class="badge">📸 Posts</div>
+            <div class="badge">🎠 Carousels</div>
+            <div class="badge">📖 Stories</div>
+            <div class="badge">🔊 With Audio</div>
+            <div class="badge">⚡ HD Quality</div>
+            <div class="badge">💯 No Watermark</div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="footer-links">
+            <a href="/about/">About</a>
+            <a href="/privacy/">Privacy Policy</a>
+            <a href="/terms/">Terms of Service</a>
+            <a href="/dmca/">DMCA</a>
+        </div>
+        <p>© 2026 InstaDown — Not affiliated with Instagram or Meta.</p>
+    </footer>
+
+    <script>
+        function switchTab(tab, el) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            el.classList.add('active');
+            document.getElementById('tab-downloader').style.display = tab === 'downloader' ? 'block' : 'none';
+            document.getElementById('tab-profile').style.display = tab === 'profile' ? 'block' : 'none';
+            resetResult();
+        }
+
+        function resetResult() {
+            document.getElementById('errorMsg').style.display = 'none';
+            document.getElementById('result').style.display = 'none';
+            document.getElementById('loading').style.display = 'none';
+        }
+
+        function showLoading(text) {
+            resetResult();
+            document.getElementById('loadingText').textContent = text || 'Fetching...';
+            document.getElementById('loading').style.display = 'block';
+        }
+
+        function showError(msg) {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('errorMsg').textContent = msg;
+            document.getElementById('errorMsg').style.display = 'block';
+        }
+
+        async function startPreview() {
+            const url = document.getElementById('urlInput').value.trim();
+            if (!url) { showError('Please paste an Instagram link first.'); return; }
+            showLoading('Fetching preview...');
+            try {
+                const res = await fetch('/api/preview/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url })
+                });
+                const data = await res.json();
+                if (data.error) { showError(data.error); return; }
+                showPreview(data);
+            } catch (e) {
+                showError('Something went wrong. Please try again.');
+            }
+        }
+
+        function showPreview(data) {
+            document.getElementById('loading').style.display = 'none';
+
+            const thumb = document.getElementById('resultThumb');
+            if (data.thumbnail) {
+                fetch('/api/thumbnail/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url: data.thumbnail })
+                }).then(r => r.blob()).then(blob => {
+                    thumb.src = URL.createObjectURL(blob);
+                    thumb.style.display = 'block';
+                }).catch(() => { thumb.style.display = 'none'; });
+            } else {
+                thumb.style.display = 'none';
+            }
+
+            const typeLabels = { reel: 'Reel', post: 'Post', story: 'Story', profile: 'Profile', unknown: 'Media' };
+            document.getElementById('mediaTypeBadge').textContent = typeLabels[data.media_type] || 'Media';
+            document.getElementById('resultTitle').textContent = data.title || 'Instagram Media';
+
+            const btns = document.getElementById('downloadBtns');
+            const grid = document.getElementById('previewGrid');
+            btns.innerHTML = '';
+            grid.innerHTML = '';
+
+            if (data.items && data.items.length > 1) {
+                data.items.forEach((item, i) => {
+                    const div = document.createElement('div');
+                    div.className = 'preview-item';
+                    div.innerHTML = item.thumbnail
+                        ? `<img src="${item.thumbnail}" onerror="this.style.display='none'">`
+                        : `<div class="preview-no-thumb">${item.type === 'video' ? '🎬' : '🖼️'}</div>`;
+                    div.innerHTML += `<div class="preview-label">${item.type === 'video' ? '🎬 Video' : '🖼️ Photo'} ${i + 1}</div>`;
+                    grid.appendChild(div);
+                });
+
+                const btn = document.createElement('button');
+                btn.className = 'btn-dl-main';
+                btn.innerHTML = `⬇️ Download All ${data.items.length} Items`;
+                btn.onclick = () => startActualDownload(data.url);
+                btns.appendChild(btn);
+            } else {
+                const btn = document.createElement('button');
+                btn.className = 'btn-dl-main';
+                btn.innerHTML = `${data.items && data.items[0] && data.items[0].type === 'video' ? '🎬' : '🖼️'} Download Now`;
+                btn.onclick = () => startActualDownload(data.url);
+                btns.appendChild(btn);
+            }
+
+            document.getElementById('result').style.display = 'block';
+        }
+
+        async function startActualDownload(url) {
+            showLoading('Downloading... please wait...');
+            try {
+                const res = await fetch('/api/download/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url })
+                });
+                const data = await res.json();
+                if (data.error) { showError(data.error); return; }
+                document.getElementById('loading').style.display = 'none';
+                data.formats.forEach((f, i) => {
+                    setTimeout(() => {
+                        const a = document.createElement('a');
+                        a.href = f.url;
+                        a.download = `instadown_${i + 1}.${f.ext || 'mp4'}`;
+                        a.target = '_blank';
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                    }, i * 1000);
+                });
+            } catch (e) {
+                showError('Download failed. Please try again.');
+            }
+        }
+
+        async function startProfileDownload() {
+            const username = document.getElementById('profileInput').value.trim().replace('@', '');
+            if (!username) { showError('Please enter an Instagram username.'); return; }
+            showLoading('Fetching profile picture...');
+            try {
+                const res = await fetch('/api/profile/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username })
+                });
+                const data = await res.json();
+                if (data.error) { showError(data.error); return; }
+                document.getElementById('loading').style.display = 'none';
+                const thumb = document.getElementById('resultThumb');
+                thumb.src = data.thumbnail || '';
+                thumb.style.display = data.thumbnail ? 'block' : 'none';
+                document.getElementById('mediaTypeBadge').textContent = 'Profile';
+                document.getElementById('resultTitle').textContent = data.title || '';
+                document.getElementById('previewGrid').innerHTML = '';
+                const btns = document.getElementById('downloadBtns');
+                btns.innerHTML = '';
+                const a = document.createElement('a');
+                a.href = data.formats[0].url;
+                a.target = '_blank';
+                a.className = 'btn-dl-main';
+                a.textContent = '🖼️ Download Profile Picture';
+                btns.appendChild(a);
+                document.getElementById('result').style.display = 'block';
+            } catch (e) {
+                showError('Something went wrong. Please try again.');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('urlInput').addEventListener('keypress', e => {
+                if (e.key === 'Enter') startPreview();
+            });
+            document.getElementById('profileInput').addEventListener('keypress', e => {
+                if (e.key === 'Enter') startProfileDownload();
+            });
+        });
+    </script>
+</body>
+</html>
